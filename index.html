@@ -92,6 +92,7 @@ mark{background:#fdeee9;color:#d23a24;font-weight:bold;padding:0 2px}
 .legend span{margin-right:14px}
 .legend .dot{float:none;display:inline-block;margin:0 4px -1px 0}
 .empty{padding:36px 10px;text-align:center;color:#5c5f66}
+.fl{display:block;font-size:14px;color:#5c5f66;margin:0 0 10px}
 .sync{font-size:13px;color:#5c5f66;margin-top:24px}
 textarea{width:100%;min-height:120px;font-size:13px;margin:10px 0}
 #loading{padding:60px 16px;text-align:center;color:#5c5f66}
@@ -125,7 +126,7 @@ textarea{width:100%;min-height:120px;font-size:13px;margin:10px 0}
       <div class="stat"><b id="sDone">0</b><span>已熟記</span></div>
       <div class="stat"><b id="sDays">0</b><span>練習天數</span></div>
     </div>
-    <nav id="nav"><a href="#cards">背誦卡</a><a href="#exam">考古題</a><a href="#quiz">選擇測驗</a><a href="#spell">拼字</a><a href="#list">單字表</a><a href="#backup">換裝置</a></nav>
+    <nav id="nav"><a href="#cards">背誦卡</a><a href="#exam">考古題</a><a href="#quiz">選擇測驗</a><a href="#spell">拼字</a><a href="#list">單字表</a><a href="#backup">同步</a></nav>
   </div>
 </header>
 <main class="wrap">
@@ -173,7 +174,15 @@ textarea{width:100%;min-height:120px;font-size:13px;margin:10px 0}
   </section>
 
   <section id="backup" class="hide">
-    <div class="sheet"><div class="sheethead"><span>把進度搬到另一台裝置</span></div><div class="body">
+    <div class="sheet"><div class="sheethead"><span>自動同步到 GitHub（每台裝置設定一次）</span></div><div class="body">
+      <p style="margin-top:0">開啟後，每次練習的進度會自動存到你自己的 private repo，手機、平板一打開就會合併成同一份進度。GitHub 上每一次存檔都是一筆學習紀錄。</p>
+      <label class="fl">同步金鑰（GitHub token）<input type="text" id="ghToken" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%"></label>
+      <label class="fl">存放進度的 repo<input type="text" id="ghRepo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width:100%"></label>
+      <button class="btn pri" id="ghSave">儲存並開始同步</button><button class="btn" id="ghNow">立即同步</button><button class="btn" id="ghOff">關閉這台的同步</button>
+      <p class="fb" id="ghState"></p>
+      <p class="hint">金鑰只存在這台裝置，不會放進網頁裡。不要把金鑰傳給別人。</p>
+    </div></div>
+    <div class="sheet" style="margin-top:16px"><div class="sheethead"><span>手動搬移進度（沒開同步時用）</span></div><div class="body">
       <p style="margin-top:0">這個版本的進度只存在這台裝置的瀏覽器裡。要在手機和平板之間接著背：</p>
       <p>1. 在舊裝置按「產生進度碼」，複製整段文字（可以用 LINE 或 Email 傳給自己）。<br>2. 在新裝置打開這個網頁，切到這一頁，把文字貼進下面的框，按「匯入進度」。兩邊的紀錄會合併，保留比較新的。</p>
       <textarea id="bText" aria-label="進度碼"></textarea>
@@ -181,7 +190,7 @@ textarea{width:100%;min-height:120px;font-size:13px;margin:10px 0}
       <p class="fb" id="bMsg"></p>
     </div></div>
   </section>
-  <p class="sync" id="sync">進度存在這台裝置的瀏覽器。清除瀏覽器資料會讓進度消失，記得偶爾到「換裝置」產生進度碼備份。</p>
+  <p class="sync" id="sync"></p>
   </div>
 </main>
 <script src="words.js"></script>

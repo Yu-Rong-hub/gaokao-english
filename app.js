@@ -558,6 +558,28 @@
     } catch (e) {}
     $('bMsg').innerHTML = ok ? '已複製進度碼。到另一台裝置貼上，按「匯入進度」。' : '進度碼已選取，請長按或按右鍵複製，再到另一台裝置貼上。';
   });
+  var mergeIn = function mergeIn(v) {
+    var n = 0;
+    ['w', 'q'].forEach(function (kind) {
+      var src = v[kind] || {};
+      for (var k in src) if (src.hasOwnProperty(k)) {
+        var a = ST[kind][k],
+          b = src[k];
+        if (!a || (b.t || 0) > (a.t || 0)) {
+          ST[kind][k] = b;
+          n++;
+        }
+      }
+    });
+    (v.days || []).forEach(function (d) {
+      if (!has(ST.days, d)) {
+        ST.days.push(d);
+        n++;
+      }
+    });
+    ST.days.sort();
+    return n;
+  };
   $('bLoad').addEventListener('click', function () {
     var v;
     try {
@@ -569,26 +591,226 @@
       $('bMsg').innerHTML = '進度碼格式不對，請貼上完整的一整段。';
       return;
     }
-    var n = 0;
-    ['w', 'q'].forEach(function (kind) {
-      for (var k in v[kind]) if (v[kind].hasOwnProperty(k)) {
-        var a = ST[kind][k],
-          b = v[kind][k];
-        if (!a || (b.t || 0) > (a.t || 0)) {
-          ST[kind][k] = b;
-          n++;
-        }
-      }
-    });
-    (v.days || []).forEach(function (d) {
-      if (!has(ST.days, d)) ST.days.push(d);
-    });
-    ST.days.sort();
+    var n = mergeIn(v);
     save();
     stats();
     $('bMsg').innerHTML = '匯入完成，更新了 ' + n + ' 筆紀錄（兩邊合併，保留比較新的）。';
     $('bText').value = '';
+    sync.later(2000);
   });
+
+  // ---------- GitHub sync: progress.json in the user's own private repo
+  var GH_LS = 'gk-vocab-lite-gh';
+  var GH = {
+    token: '',
+    repo: 'Yu-Rong-hub/gaokao-progress'
+  };
+  try {
+    var g0 = JSON.parse(localStorage.getItem(GH_LS) || 'null');
+    if (g0 && g0.token) GH = g0;
+  } catch (e) {}
+  var b64enc = function b64enc(str) {
+    return window.btoa(unescape(encodeURIComponent(str)));
+  };
+  var b64dec = function b64dec(str) {
+    return decodeURIComponent(escape(window.atob(str.replace(/\s/g, ''))));
+  };
+  var hm = function hm() {
+    var d = new Date();
+    return two(d.getHours()) + ':' + two(d.getMinutes());
+  };
+  var gh = function gh(method, body, cb) {
+    var x = new XMLHttpRequest();
+    var url = 'https://api.github.com/repos/' + GH.repo + '/contents/progress.json';
+    if (method === 'GET') url += '?t=' + new Date().getTime();
+    x.open(method, url, true);
+    x.setRequestHeader('Authorization', 'token ' + GH.token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null;
+      try {
+        j = JSON.parse(x.responseText);
+      } catch (e) {}
+      cb(x.status, j);
+    };
+    x.send(body ? JSON.stringify(body) : null);
+  };
+  var summary = function summary() {
+    var m = 0,
+      l = 0,
+      tried = 0,
+      ok = 0;
+    for (var k in ST.w) if (ST.w.hasOwnProperty(k)) {
+      var b = ST.w[k].b || 0;
+      if (b >= 4) m++;else if (b > 0) l++;
+    }
+    for (var q in ST.q) if (ST.q.hasOwnProperty(q)) {
+      var s = ST.q[q];
+      tried += (s.r || 0) + (s.x || 0);
+      ok += s.r || 0;
+    }
+    return {
+      更新時間: today() + ' ' + hm(),
+      已熟記: m,
+      學習中: l,
+      總字數: WORDS.length,
+      練習天數: ST.days.length,
+      考古題作答次數: tried,
+      考古題正確率: tried ? Math.round(ok * 100 / tried) + '%' : '-'
+    };
+  };
+  var setSync = function setSync(html) {
+    $('sync').innerHTML = html;
+    $('ghState').innerHTML = html;
+  };
+  var sync = {
+    busy: false,
+    again: false,
+    timer: null,
+    lastSent: '',
+    later: function later(ms) {
+      if (!GH.token) return;
+      if (sync.timer) clearTimeout(sync.timer);
+      sync.timer = setTimeout(function () {
+        sync.timer = null;
+        sync.run();
+      }, ms || 15000);
+    },
+    run: function run(tries) {
+      if (!GH.token) return;
+      if (sync.busy) {
+        sync.again = true;
+        return;
+      }
+      sync.busy = true;
+      tries = tries || 0;
+      var done = function done(msg) {
+        sync.busy = false;
+        setSync(msg);
+        if (sync.again) {
+          sync.again = false;
+          sync.later(3000);
+        }
+      };
+      gh('GET', null, function (st, j) {
+        var sha = null,
+          remote = null;
+        if (st === 200 && j && j.content) {
+          sha = j.sha;
+          try {
+            remote = JSON.parse(b64dec(j.content));
+          } catch (e) {
+            remote = null;
+          }
+        } else if (st !== 404) {
+          return done(st === 401 ? '同步失敗：金鑰不對或已過期，請到「同步」頁重新輸入。' : st === 403 ? '同步失敗：金鑰沒有寫入這個 repo 的權限。' : st === 0 ? '暫時連不上 GitHub（沒有網路？），進度先存在這台裝置，之後會自動補傳。' : '同步失敗（' + st + '），進度先存在這台裝置。');
+        }
+        var before = JSON.stringify(ST);
+        if (remote) mergeIn(remote);
+        var changed = JSON.stringify(ST) !== before;
+        if (changed) {
+          origSave();
+          stats();
+          if (view === 'list') drawList();
+        }
+        var out = JSON.stringify({
+          summary: summary(),
+          w: ST.w,
+          q: ST.q,
+          days: ST.days
+        }, null, 1);
+        var same = remote && JSON.stringify({
+          w: remote.w,
+          q: remote.q,
+          days: remote.days
+        }) === JSON.stringify({
+          w: ST.w,
+          q: ST.q,
+          days: ST.days
+        });
+        if (same) return done('已同步 ' + hm() + '（GitHub 上已是最新）');
+        var body = {
+          message: '學習進度 ' + today() + ' ' + hm() + '：熟記 ' + summary().已熟記 + ' 字',
+          content: b64enc(out)
+        };
+        if (sha) body.sha = sha;
+        gh('PUT', body, function (st2) {
+          if (st2 === 200 || st2 === 201) return done('已同步 ' + hm() + '（已記錄到 GitHub）');
+          if ((st2 === 409 || st2 === 422) && tries < 2) {
+            sync.busy = false;
+            return sync.run(tries + 1);
+          }
+          done('上傳失敗（' + st2 + '），進度先存在這台裝置，之後會自動補傳。');
+        });
+      });
+    }
+  };
+  var drawGh = function drawGh() {
+    $('ghToken').value = GH.token ? '••••••••' + GH.token.slice(-4) : '';
+    $('ghRepo').value = GH.repo;
+    show($('ghOff'), !!GH.token);
+    if (!GH.token) setSync('還沒開啟自動同步：進度只存在這台裝置。到「同步」頁輸入同步金鑰即可。');
+  };
+  $('ghSave').addEventListener('click', function () {
+    var t = $('ghToken').value.replace(/\s/g, ''),
+      r = $('ghRepo').value.replace(/\s/g, '').replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+    if (t.indexOf('••') === 0) t = GH.token;
+    if (!t || !/^[\w.-]+\/[\w.-]+$/.test(r)) {
+      $('ghState').innerHTML = '請貼上金鑰，repo 格式是「帳號/名稱」。';
+      return;
+    }
+    GH = {
+      token: t,
+      repo: r
+    };
+    try {
+      localStorage.setItem(GH_LS, JSON.stringify(GH));
+    } catch (e) {}
+    drawGh();
+    setSync('同步中…');
+    sync.run();
+  });
+  $('ghOff').addEventListener('click', function () {
+    GH = {
+      token: '',
+      repo: GH.repo
+    };
+    try {
+      localStorage.removeItem(GH_LS);
+    } catch (e) {}
+    drawGh();
+    $('ghState').innerHTML = '已關閉這台裝置的自動同步（GitHub 上的紀錄不受影響）。';
+  });
+  $('ghNow').addEventListener('click', function () {
+    if (GH.token) {
+      setSync('同步中…');
+      sync.run();
+    }
+  });
+  var origSave = save;
+  save = function save() {
+    origSave();
+    sync.later();
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && sync.timer) {
+      clearTimeout(sync.timer);
+      sync.timer = null;
+      sync.run();
+    } else if (!document.hidden) sync.later(500);
+  });
+  window.addEventListener('pagehide', function () {
+    if (sync.timer) {
+      clearTimeout(sync.timer);
+      sync.timer = null;
+      sync.run();
+    }
+  });
+  setInterval(function () {
+    if (!document.hidden) sync.later(500);
+  }, 5 * 60 * 1000);
 
   // ---------- routing
   var VIEWS = ['cards', 'exam', 'quiz', 'spell', 'list', 'backup'],
@@ -674,4 +896,9 @@
   show($('loading'), false);
   show($('app'), true);
   route();
+  drawGh();
+  if (GH.token) {
+    setSync('同步中…');
+    sync.run();
+  }
 })();
