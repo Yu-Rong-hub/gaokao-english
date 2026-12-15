@@ -66,6 +66,7 @@ th{color:#6b5d60;font-weight:normal;font-size:14px}
 .bar .t i.hi{background:#d99a1c}
 .sync{font-size:14px;color:#6b5d60;background:#f7eef0;border-radius:10px;padding:10px 12px;margin-top:16px}
 textarea{width:100%;min-height:120px;font-size:13px;font-family:monospace}
+.fl{display:block;font-size:14px;margin:0 0 10px}.fl input{display:block;width:100%;min-height:44px;padding:6px 10px;border:1.5px solid #e2c9ce;border-radius:10px;margin-top:4px}
 .msg{font-weight:bold;color:#6d1a2c;margin:8px 0}
 ol.steps{padding-left:22px}ol.steps li{margin-bottom:6px}
 footer{padding:16px;font-size:13px;color:#6b5d60;border-top:1px solid #eadfe1}
@@ -77,7 +78,7 @@ html[data-theme=dark] nav a.cur{background:#150b0e;color:#f3c3cc}
 html[data-theme=dark] .filters,html[data-theme=dark] .chead,html[data-theme=dark] .sync,html[data-theme=dark] .opt .k,html[data-theme=dark] .bar .t{background:#26141a}
 html[data-theme=dark] .card{background:#1f1216;border-color:#8a3346}
 html[data-theme=dark] .chead{color:#f3c3cc;border-color:#8a3346}
-html[data-theme=dark] select,html[data-theme=dark] textarea,html[data-theme=dark] .btn,html[data-theme=dark] .opt{background:#1f1216;border-color:#4a2a33;color:#f3eced}
+html[data-theme=dark] select,html[data-theme=dark] textarea,html[data-theme=dark] .fl input,html[data-theme=dark] .btn,html[data-theme=dark] .opt{background:#1f1216;border-color:#4a2a33;color:#f3eced}
 html[data-theme=dark] .btn.pri{background:#8a3346;border-color:#8a3346}
 html[data-theme=dark] .opt.ok{background:#10301f;border-color:#4fcf8f}
 html[data-theme=dark] .opt.no{background:#3a1513;border-color:#ff7a70}
@@ -94,7 +95,7 @@ html[data-theme=dark] th,html[data-theme=dark] td,html[data-theme=dark] footer{b
   <h1>高考法學緒論考古題</h1>
   <p class="sub">公務人員高考三級「法學知識與英文」106–115 年法學題，答案依考選部公布的標準答案。</p>
   <div class="stats" id="stats"></div>
-  <nav id="nav"><a href="#practice">練習</a><a href="#progress">累計進度</a><a href="#backup">換裝置</a></nav>
+  <nav id="nav"><a href="#practice">練習</a><a href="#progress">累計進度</a><a href="#backup">同步</a></nav>
  </div>
 </header>
 
@@ -124,13 +125,20 @@ html[data-theme=dark] th,html[data-theme=dark] td,html[data-theme=dark] footer{b
  </section>
 
  <section id="backup" class="hide">
-  <h2>把進度搬到另一台裝置</h2>
+  <h2>自動同步到 GitHub（每台裝置設定一次）</h2>
+  <p>開啟後，每次作答會自動存到你自己的 private repo（檔名 law-progress.json），手機、平板一打開就會合併成同一份紀錄。GitHub 上每一次存檔都是一筆學習歷程。</p>
+  <p class="tip">跟英文單字頁共用同一把金鑰：在其中一頁設定過，另一頁就不用再輸入。</p>
+  <label class="fl">同步金鑰（GitHub token）<input type="text" id="ghToken" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="fl">存放進度的 repo<input type="text" id="ghRepo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+  <p><button class="btn pri" id="ghSave">儲存並開始同步</button><button class="btn" id="ghNow">立即同步</button><button class="btn" id="ghOff">關閉這台的同步</button></p>
+  <div class="msg" id="ghState"></div>
+  <p class="tip">金鑰只存在這台裝置，不會放進網頁裡。不要把金鑰傳給別人。</p>
+  <h2>手動搬移進度（沒開同步時用）</h2>
   <ol class="steps">
    <li>在舊裝置按「產生進度碼」，複製整段文字（傳給自己，例如用 LINE 或 Email）。</li>
-   <li>在另一台裝置打開這個網頁，切到「換裝置」，把進度碼貼進下面的框，按「匯入進度」。</li>
+   <li>在另一台裝置打開這個網頁，切到「同步」，把進度碼貼進下面的框，按「匯入進度」。</li>
    <li>兩邊的紀錄會合併，同一題保留比較新的作答。</li>
   </ol>
-  <p class="tip">要把進度記到 GitHub：把進度碼匯入 claude.ai 上的版本，它每天會自動整理到 GitHub。</p>
   <p><button class="btn pri" id="bMake">產生進度碼</button><button class="btn" id="bLoad">匯入進度</button></p>
   <div class="msg" id="bMsg"></div>
   <textarea id="bText" aria-label="進度碼"></textarea>

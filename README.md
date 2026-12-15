@@ -9,4 +9,4 @@
 
 同一科「法學知識與英文」106–115 年的法學題（憲法＋法學緒論，共 260 題），答案依考選部標準答案。
 網址：https://yu-rong-hub.github.io/gaokao-english/law/
-一樣支援舊版瀏覽器，進度存在各裝置；「換裝置」頁的進度碼可匯入 claude.ai 版，由它每天記到 GitHub。
+一樣支援舊版瀏覽器；「同步」頁用同一把 token，自動把紀錄存到同一個 private repo 的 `law-progress.json`。

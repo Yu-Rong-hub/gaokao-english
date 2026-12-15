@@ -166,7 +166,7 @@
     }
     $('pYear').innerHTML = h;
     var msg = syncMsg || (noStore ? '這個瀏覽器不能存進度（可能是無痕模式），關掉頁面後紀錄會消失。' :
-      '進度存在這台裝置的瀏覽器。要記到 GitHub，請到「換裝置」產生進度碼，匯入 claude.ai 上的版本。');
+      '進度存在這台裝置的瀏覽器。到「同步」頁輸入同步金鑰，就會自動記到 GitHub 並在各裝置同步。');
     $('sync').innerHTML = esc(msg);
   }
   var resetArm = false;
@@ -210,6 +210,7 @@
   // ---------- claude.ai account sync (only inside claude.ai; old browsers never reach this)
   var db = null, uid = null, busy = false, again = false, timer = null, syncMsg = '';
   function queueSync(now) {
+    ghLater(now ? 2000 : 15000);
     if (!db) return;
     if (timer) clearTimeout(timer);
     timer = setTimeout(push, now ? 10 : 1500);
@@ -241,6 +242,97 @@
       });
     })['catch'](function () {});
   }
+
+  // ---------- GitHub sync: law-progress.json in the user's private repo.
+  // Same key as the vocab page (same site => same localStorage), so one setup serves both.
+  var GH_LS = 'gk-vocab-lite-gh';
+  var GH = {token: '', repo: 'Yu-Rong-hub/gaokao-progress'};
+  try { var g0 = JSON.parse(localStorage.getItem(GH_LS) || 'null'); if (g0 && g0.token) GH = g0; } catch (e) {}
+  var GH_FILE = 'law-progress.json';
+  var ghBusy = false, ghAgain = false, ghTimer = null;
+  function hm() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function b64enc(str) { return window.btoa(unescape(encodeURIComponent(str))); }
+  function b64dec(str) { return decodeURIComponent(escape(window.atob(str.replace(/\s/g, '')))); }
+  function ghReq(method, body, cb) {
+    var x = new XMLHttpRequest();
+    var url = 'https://api.github.com/repos/' + GH.repo + '/contents/' + GH_FILE;
+    if (method === 'GET') url += '?t=' + new Date().getTime();
+    x.open(method, url, true);
+    x.setRequestHeader('Authorization', 'token ' + GH.token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status, j);
+    };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+  function ghSay(msg) { syncMsg = msg; $('ghState').innerHTML = esc(msg); if ($('progress').className !== 'hide') $('sync').innerHTML = esc(msg); }
+  function ghLater(ms) {
+    if (!GH.token) return;
+    if (ghTimer) clearTimeout(ghTimer);
+    ghTimer = setTimeout(function () { ghTimer = null; ghRun(0); }, ms || 15000);
+  }
+  function ghRun(tries) {
+    if (!GH.token) return;
+    if (ghBusy) { ghAgain = true; return; }
+    ghBusy = true;
+    function done(msg) { ghBusy = false; ghSay(msg); if (ghAgain) { ghAgain = false; ghLater(3000); } }
+    ghReq('GET', null, function (st, j) {
+      var sha = null, remote = null;
+      if (st === 200 && j && j.content) {
+        sha = j.sha;
+        try { remote = JSON.parse(b64dec(j.content)); } catch (e) { remote = null; }
+      } else if (st !== 404) {
+        return done(st === 401 ? '同步失敗：金鑰不對或已過期，請到「同步」頁重新輸入。'
+          : st === 403 ? '同步失敗：金鑰沒有寫入這個 repo 的權限。'
+          : st === 0 ? '暫時連不上 GitHub（沒有網路？），紀錄先存在這台裝置，之後會自動補傳。'
+          : '同步失敗（' + st + '），紀錄先存在這台裝置。');
+      }
+      var before = JSON.stringify(ST);
+      if (remote && remote.q) merge({q: remote.q, days: remote.days || []});
+      if (JSON.stringify(ST) !== before) { saveLocal(); buildPool(true); drawCard(); stats(); }
+      if (remote && JSON.stringify({q: remote.q, days: remote.days}) === JSON.stringify({q: ST.q, days: ST.days}))
+        return done('已同步 ' + hm() + '（GitHub 上已是最新）');
+      var s = summary();
+      var out = JSON.stringify({summary: {更新時間: today() + ' ' + hm(), 做過題數: s.attempted, 總題數: s.total,
+        累計正確率: pct(s.correct, s.answers), 錯題待複習: s.wrongNow, 練習天數: s.studyDays, 依主題: s.byTopic, 依年度: s.byYear},
+        q: ST.q, days: ST.days}, null, 1);
+      var body = {message: '法學進度 ' + today() + ' ' + hm() + '：做過 ' + s.attempted + ' 題，正確率 ' + pct(s.correct, s.answers), content: b64enc(out)};
+      if (sha) body.sha = sha;
+      ghReq('PUT', body, function (st2) {
+        if (st2 === 200 || st2 === 201) return done('已同步 ' + hm() + '（已記錄到 GitHub）');
+        if ((st2 === 409 || st2 === 422) && tries < 2) { ghBusy = false; return ghRun(tries + 1); }
+        done('上傳失敗（' + st2 + '），紀錄先存在這台裝置，之後會自動補傳。');
+      });
+    });
+  }
+  function drawGh() {
+    $('ghToken').value = GH.token ? '••••••••' + GH.token.slice(-4) : '';
+    $('ghRepo').value = GH.repo;
+    $('ghOff').className = GH.token ? 'btn' : 'btn hide';
+    if (!GH.token) ghSay('還沒開啟自動同步：紀錄只存在這台裝置。到「同步」頁輸入同步金鑰即可。');
+  }
+  $('ghSave').onclick = function () {
+    var t = $('ghToken').value.replace(/\s/g, ''), r = $('ghRepo').value.replace(/\s/g, '').replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+    if (t.indexOf('••') === 0) t = GH.token;
+    if (!t || !/^[\w.-]+\/[\w.-]+$/.test(r)) { $('ghState').innerHTML = '請貼上金鑰，repo 格式是「帳號/名稱」。'; return; }
+    GH = {token: t, repo: r};
+    try { localStorage.setItem(GH_LS, JSON.stringify(GH)); } catch (e) {}
+    drawGh(); ghSay('同步中…'); ghRun(0);
+  };
+  $('ghOff').onclick = function () {
+    GH = {token: '', repo: GH.repo}; try { localStorage.removeItem(GH_LS); } catch (e) {}
+    drawGh(); $('ghState').innerHTML = '已關閉這台裝置的自動同步（GitHub 上的紀錄不受影響；單字頁也一起關閉）。';
+  };
+  $('ghNow').onclick = function () { if (GH.token) { ghSay('同步中…'); ghRun(0); } };
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && ghTimer) { clearTimeout(ghTimer); ghTimer = null; ghRun(0); }
+    else if (!document.hidden) ghLater(500);
+  });
+  window.addEventListener('pagehide', function () { if (ghTimer) { clearTimeout(ghTimer); ghTimer = null; ghRun(0); } });
+  setInterval(function () { if (!document.hidden) ghLater(500); }, 5 * 60 * 1000);
 
   // ---------- filters
   var tsel = '<option value="law">法學緒論（不含憲法）</option><option value="all">全部法學題（含憲法）</option>';
@@ -287,5 +379,6 @@
 
   stats();
   route();
+  drawGh(); if (GH.token) { ghSay('同步中…'); ghRun(0); }
   connect();
 })();
