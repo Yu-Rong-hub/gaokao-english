@@ -76,12 +76,22 @@
     }
     if (ans) {
       h += '<div class="fb ' + (picked === x.a ? 'ok">答對了！' : 'no">答錯了，標準答案是 (' + 'ABCD'.charAt(x.a) + ')') + '</div>';
+      var ex = (window.EXP || {})[qid(x)];
+      if (ex) h += '<div class="exp"><h3>詳解</h3>' + fmtExp(ex) + '</div>';
       h += '<p class="hist">這題累計作答 ' + ((r.c || 0) + (r.w || 0)) + ' 次，答對 ' + (r.c || 0) + ' 次・<a href="https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?t=Q&code=' + SRC[x.y] + '&q=1" target="_blank" rel="noopener">看原始試題 PDF</a></p>';
     } else if (r.c || r.w) {
       h += '<p class="hist">之前作答 ' + (r.c + r.w) + ' 次，答對 ' + r.c + ' 次' + (r.l === 0 ? '，上次答錯' : '') + '</p>';
     }
     h += '<div><button class="btn" id="bPrev"' + (V.pos ? '' : ' disabled') + '>上一題</button><button class="btn pri" id="bNext"' + (V.pos + 1 < pool.length ? '' : ' disabled') + '>下一題</button></div>';
     $('cBody').innerHTML = h;
+  }
+  function fmtExp(t) {
+    var ls = String(t).split('\n'), o = '';
+    for (var i = 0; i < ls.length; i++) {
+      var l = esc(ls[i]).replace(/✔/g, '<span class="ok">✔</span>').replace(/✘/g, '<span class="no">✘</span>');
+      o += '<p class="ln">' + l + '</p>';
+    }
+    return o;
   }
   function answer(i) {
     var x = pool[V.pos];

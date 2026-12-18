@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="法學緒論">
 <meta name="theme-color" content="#6d1a2c">
 <title>高考法學緒論考古題</title>
-<meta name="claude:search" content="高考三級「法學知識與英文」106 到 115 年的法學考古題練習，共 260 題，含憲法與法學緒論，依考選部公布的標準答案即時對答。可依年度、主題（法學基礎、民法、刑法、行政法、訴訟法、勞動社會法、憲法）與錯題、加星號篩選，記錄每題作答次數與累計正確率，並可用進度碼在裝置間搬移。酒紅色頁首、像答案卡的題目卡片，支援舊版手機與平板瀏覽器。">
+<meta name="claude:search" content="高考三級「法學知識與英文」106 到 115 年的法學考古題練習，共 260 題，含憲法與法學緒論，依考選部公布的標準答案即時對答，答題後顯示逐項詳解，把錯誤選項改成正確說法。可依年度、主題（法學基礎、民法、刑法、行政法、訴訟法、勞動社會法、憲法）與錯題、加星號篩選，記錄每題作答次數與累計正確率，並可用進度碼在裝置間搬移。酒紅色頁首、像答案卡的題目卡片，支援舊版手機與平板瀏覽器。">
 <style>
 *{-webkit-box-sizing:border-box;box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -48,6 +48,10 @@ select,textarea{min-height:44px;padding:6px 8px;border:1.5px solid #e2c9ce;borde
 .fb{margin:6px 0 4px;font-weight:bold;font-size:17px}
 .fb.ok{color:#17784a}.fb.no{color:#c3302a}
 .hist{font-size:14px;color:#6b5d60;margin:0 0 6px}
+.exp{background:#f7eef0;border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:16px;line-height:1.75}
+.exp h3{margin:0 0 6px;font-size:16px;color:#6d1a2c}
+.exp .ln{margin:0 0 6px}
+.exp .ok{color:#17784a;font-weight:bold}.exp .no{color:#c3302a;font-weight:bold}
 .star{float:right;border:0;background:none;color:#6d1a2c;font-size:15px;font-weight:bold;min-height:36px;padding:0 0 0 10px}
 .tip{font-size:13px;color:#6b5d60;margin-top:10px}
 .empty{padding:22px;border:1.5px dashed #e2c9ce;border-radius:12px;color:#6b5d60}
@@ -75,7 +79,7 @@ footer{padding:16px;font-size:13px;color:#6b5d60;border-top:1px solid #eadfe1}
 html[data-theme=dark] body{background:#150b0e;color:#f3eced}
 html[data-theme=dark] header{background:#4a0f1d}
 html[data-theme=dark] nav a.cur{background:#150b0e;color:#f3c3cc}
-html[data-theme=dark] .filters,html[data-theme=dark] .chead,html[data-theme=dark] .sync,html[data-theme=dark] .opt .k,html[data-theme=dark] .bar .t{background:#26141a}
+html[data-theme=dark] .exp,html[data-theme=dark] .filters,html[data-theme=dark] .chead,html[data-theme=dark] .sync,html[data-theme=dark] .opt .k,html[data-theme=dark] .bar .t{background:#26141a}
 html[data-theme=dark] .card{background:#1f1216;border-color:#8a3346}
 html[data-theme=dark] .chead{color:#f3c3cc;border-color:#8a3346}
 html[data-theme=dark] select,html[data-theme=dark] textarea,html[data-theme=dark] .fl input,html[data-theme=dark] .btn,html[data-theme=dark] .opt{background:#1f1216;border-color:#4a2a33;color:#f3eced}
@@ -84,7 +88,7 @@ html[data-theme=dark] .opt.ok{background:#10301f;border-color:#4fcf8f}
 html[data-theme=dark] .opt.no{background:#3a1513;border-color:#ff7a70}
 html[data-theme=dark] .fb.ok{color:#4fcf8f}html[data-theme=dark] .fb.no{color:#ff7a70}
 html[data-theme=dark] .bar .t i{background:#c25a70}
-html[data-theme=dark] a,html[data-theme=dark] .star,html[data-theme=dark] .msg{color:#f3c3cc}
+html[data-theme=dark] .exp h3,html[data-theme=dark] a,html[data-theme=dark] .star,html[data-theme=dark] .msg{color:#f3c3cc}
 html[data-theme=dark] .hist,html[data-theme=dark] .tip,html[data-theme=dark] th,html[data-theme=dark] .bar .h span,html[data-theme=dark] .fcount,html[data-theme=dark] .filters label,html[data-theme=dark] .sync,html[data-theme=dark] footer,html[data-theme=dark] .empty,html[data-theme=dark] .chead .r{color:#b9a9ad}
 html[data-theme=dark] th,html[data-theme=dark] td,html[data-theme=dark] footer{border-color:#36232a}
 </style>
@@ -144,9 +148,10 @@ html[data-theme=dark] th,html[data-theme=dark] td,html[data-theme=dark] footer{b
   <textarea id="bText" aria-label="進度碼"></textarea>
  </section>
 </main>
-<footer class="wrap">試題來源：考選部考畢試題查詢平臺。法規會修正，較早年度的題目若與現行法不同，以當年標準答案為準。</footer>
+<footer class="wrap">試題與標準答案來源：考選部考畢試題查詢平臺。詳解依標準答案與現行法規撰寫，非官方解答，僅供複習參考。法規會修正，較早年度的題目若與現行法不同，以當年標準答案為準。</footer>
 
 <script src="questions.js"></script>
+<script src="exp.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
